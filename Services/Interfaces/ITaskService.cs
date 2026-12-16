@@ -12,7 +12,7 @@ namespace RandomTaskManager.Services.Interfaces
         Task<bool> AcceptTaskAsync(int taskId, int userId);
 
         // Отмечает задачу как выполненную
-        Task<bool> CompleteTaskAsync(int taskId, int userId);
+        Task<(bool Success, List<string> UnlockedAchievements)> CompleteTaskAsync(int taskId, int userId);
 
         // Возвращает список всех активных задач пользователя (максимум 3 — по одной на каждый слот)
         Task<List<TaskEntity>> GetUserActiveTasksAsync(int userId);

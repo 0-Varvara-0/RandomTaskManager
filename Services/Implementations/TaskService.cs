@@ -12,12 +12,14 @@ namespace RandomTaskManager.Services.Implementations
     {
         private readonly AppDbContext _context;
         private readonly ILimitService _limitService;
+        private readonly IAchievementService _achievementService;
 
         // Внедряем контекст базы и сервис лимитов
-        public TaskService(AppDbContext context, ILimitService limitService)
+        public TaskService(AppDbContext context, ILimitService limitService, IAchievementService achievementService)
         {
             _context = context;
             _limitService = limitService;
+            _achievementService = achievementService;
         }
 
         // Получение случайной задачи
@@ -38,7 +40,7 @@ namespace RandomTaskManager.Services.Implementations
             }
 
             // Ищем доступные задачи из каталога
-            var query = _context.Tasks.Include(t => t.Category).Where(t => t.Status == TaskStatus.Available && t.UserId == null && t.Period == period);
+            var query = _context.Tasks.Include(t => t.Category).Include(t => t.Tags).Where(t => t.Status == TaskStatus.Available && t.UserId == null && t.Period == period);
 
             if (categoryId.HasValue) // если юзер выбирал категорию
             {
@@ -95,18 +97,22 @@ namespace RandomTaskManager.Services.Implementations
         }
 
         // Выполнение задачи
-        public async Task<bool> CompleteTaskAsync(int taskId, int userId)
+        public async Task<(bool Success, List<string> UnlockedAchievements)> CompleteTaskAsync(int taskId, int userId)
         {
             var task = await _context.Tasks.FirstOrDefaultAsync(t => t.Id == taskId && t.UserId == userId && t.Status == TaskStatus.Active);
 
             if (task == null)
             {
-                return false;
+                return (false, new List<string>());
             }
 
             task.Status = TaskStatus.Completed;
             await _context.SaveChangesAsync();
-            return true;
+
+            // Проверяем и выдаём новые достижения
+            var unlockedAchievements = await _achievementService.CheckAndUnlockAchievementsAsync(userId, task);
+
+            return (true, unlockedAchievements);
         }
 
         // Получение активных задач
@@ -114,6 +120,7 @@ namespace RandomTaskManager.Services.Implementations
         {
             return await _context.Tasks
                 .Include(t => t.Category)
+                .Include(t => t.Tags)
                 .Where(t => t.UserId == userId && t.Status == TaskStatus.Active)
                 .AsNoTracking() // для оптимизации запроса на чтение
                 .ToListAsync();

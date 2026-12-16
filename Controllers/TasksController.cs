@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RandomTaskManager.DTOs.Tasks;
+using RandomTaskManager.Models.Entities;
 using RandomTaskManager.Services.Interfaces;
 using System.Security.Claims;
 
@@ -55,7 +56,8 @@ namespace RandomTaskManager.Controllers
                     Period = task.Period.ToString(),
                     Status = task.Status.ToString(),
                     DurationMinutes = task.DurationMinutes,
-                    CategoryName = task.Category?.Name
+                    CategoryName = task.Category?.Name,
+                    Tags = task.Tags.Select(tag => tag.Name).ToList()
                 };
 
                 return Ok(response);
@@ -90,14 +92,18 @@ namespace RandomTaskManager.Controllers
         public async Task<IActionResult> CompleteTask(int taskId)
         {
             int userId = GetCurrentUserId();
-            var success = await _taskService.CompleteTaskAsync(taskId, userId);
+            var (success, unlockedAchievements) = await _taskService.CompleteTaskAsync(taskId, userId);
 
             if (!success)
             {
                 return BadRequest(new { message = "Не удалось завершить задачу. Задача не найдена." });
             }
 
-            return Ok(new { message = "Поздравляем! Задача выполнена." });
+            return Ok(new
+            {
+                message = "Поздравляем! Задача выполнена.",
+                newAchievements = unlockedAchievements
+            });
         }
 
         /// <summary>
@@ -117,7 +123,8 @@ namespace RandomTaskManager.Controllers
                 Period = t.Period.ToString(),
                 Status = t.Status.ToString(),
                 DurationMinutes = t.DurationMinutes,
-                CategoryName = t.Category?.Name
+                CategoryName = t.Category?.Name,
+                Tags = t.Tags.Select(tag => tag.Name).ToList()
             });
 
             return Ok(response);
