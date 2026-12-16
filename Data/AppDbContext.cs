@@ -66,6 +66,54 @@ namespace RandomTaskManager.Data
                 // Месячные задачи
                 new Task { Id = 4, Title = "Пройти модуль онлайн-курса", Description = "Завершить все лекции и практические задания", Difficulty = Difficulty.Hard, Status = TaskStatus.Available, Period = Period.Month, CategoryId = 2, CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc) }
             );
+
+            // Сидинг достижений
+            modelBuilder.Entity<Achievement>().HasData(
+                new Achievement
+                {
+                    Id = 1,
+                    Title = "Первый шаг",
+                    Description = "Выполнить свою самую первую задачу",
+                    Icon = "🏆",
+                    Conditions = "Complete_1",
+                    Type = AchievementType.Permanent
+                },
+                new Achievement
+                {
+                    Id = 2,
+                    Title = "Продуктивный старт",
+                    Description = "Выполнить 3 задачи",
+                    Icon = "🔥",
+                    Conditions = "Complete_3",
+                    Type = AchievementType.Permanent
+                },
+                new Achievement
+                {
+                    Id = 3,
+                    Title = "Спортсмен",
+                    Description = "Выполнить задачу из категории «Спорт и Здоровье»",
+                    Icon = "💪",
+                    Conditions = "Category_1",
+                    Type = AchievementType.Personal
+                },
+                new Achievement
+                {
+                    Id = 4,
+                    Title = "Покоритель недели",
+                    Description = "Выполнить недельную задачу",
+                    Icon = "📅",
+                    Conditions = "Period_Week",
+                    Type = AchievementType.Seasonal
+                }
+            );
+
+            // Сидинг базовых тегов
+            modelBuilder.Entity<Tag>().HasData(
+                new Tag { Id = 1, Name = "#быстро" },
+                new Tag { Id = 2, Name = "#здоровье" },
+                new Tag { Id = 3, Name = "#саморазвитие" },
+                new Tag { Id = 4, Name = "#челлендж" }
+            );
         }
     }
 }

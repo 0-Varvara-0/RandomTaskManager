@@ -10,5 +10,6 @@
         public string Status { get; set; } = string.Empty;
         public int DurationMinutes { get; set; }
         public string? CategoryName { get; set; }
+        public List<string> Tags { get; set; } = new();
     }
 }
