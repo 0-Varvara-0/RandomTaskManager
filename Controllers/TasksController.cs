@@ -1,11 +1,14 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using RandomTaskManager.DTOs.Tasks;
 using RandomTaskManager.Services.Interfaces;
+using System.Security.Claims;
 
 namespace RandomTaskManager.Controllers
 {
+    [Authorize] // Все эндпоинты контроллера требуют валидный JWT-токен
     [ApiController]
-    [Route("api/[controller]")] // Шаблон URL маршрута
+    [Route("api/[controller]")]
     public class TasksController : ControllerBase
     {
         private readonly ITaskService _taskService;
@@ -13,18 +16,30 @@ namespace RandomTaskManager.Controllers
 
         public TasksController(ITaskService taskService, IWebHostEnvironment env)
         {
-            _taskService = taskService; // Внедряем сервис задач через конструктор
+            _taskService = taskService;
             _env = env;
+        }
+
+        // метод для извлечения UserId из JWT-токена
+        private int GetCurrentUserId()
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int userId))
+            {
+                throw new UnauthorizedAccessException("Не удалось определить пользователя из токена.");
+            }
+            return userId;
         }
 
         /// <summary>
         /// Вытянуть случайную задачу на предпросмотр
         /// </summary>
-        [HttpPost("generate")] // Метод обрабатывает post запросы по адресу /api/tasks/generate
-        public async Task<IActionResult> GenerateTask([FromBody] GenerateTaskRequestDto request, [FromQuery] int userId = 1)
+        [HttpPost("generate")]
+        public async Task<IActionResult> GenerateTask([FromBody] GenerateTaskRequestDto request)
         {
             try
             {
+                int userId = GetCurrentUserId();
                 var task = await _taskService.GetRandomTaskAsync(userId, request.Period, request.CategoryId);
 
                 if (task == null)
@@ -32,7 +47,6 @@ namespace RandomTaskManager.Controllers
                     return NotFound(new { message = "Нет доступных задач в каталоге для выбранного периода или категории." });
                 }
 
-                // Преобразование сущности БД в DTO
                 var response = new TaskResponseDto
                 {
                     Id = task.Id,
@@ -48,7 +62,6 @@ namespace RandomTaskManager.Controllers
             }
             catch (InvalidOperationException ex)
             {
-                // Если исчерпан лимит 3/3 попыток
                 return BadRequest(new { message = ex.Message });
             }
         }
@@ -57,8 +70,9 @@ namespace RandomTaskManager.Controllers
         /// Подтвердить и принять предпросмотренную задачу в свой активный слот
         /// </summary>
         [HttpPost("accept/{taskId}")]
-        public async Task<IActionResult> AcceptTask(int taskId, [FromQuery] int userId = 1)
+        public async Task<IActionResult> AcceptTask(int taskId)
         {
+            int userId = GetCurrentUserId();
             var success = await _taskService.AcceptTaskAsync(taskId, userId);
 
             if (!success)
@@ -73,8 +87,9 @@ namespace RandomTaskManager.Controllers
         /// Отметить активную задачу как выполненную
         /// </summary>
         [HttpPost("complete/{taskId}")]
-        public async Task<IActionResult> CompleteTask(int taskId, [FromQuery] int userId = 1)
+        public async Task<IActionResult> CompleteTask(int taskId)
         {
+            int userId = GetCurrentUserId();
             var success = await _taskService.CompleteTaskAsync(taskId, userId);
 
             if (!success)
@@ -89,11 +104,12 @@ namespace RandomTaskManager.Controllers
         /// Получить текущие активные задачи пользователя (до 3 штук: Day, Week, Month)
         /// </summary>
         [HttpGet("active")]
-        public async Task<IActionResult> GetActiveTasks([FromQuery] int userId = 1)
+        public async Task<IActionResult> GetActiveTasks()
         {
+            int userId = GetCurrentUserId();
             var tasks = await _taskService.GetUserActiveTasksAsync(userId);
 
-            var response = tasks.Select(t => new TaskResponseDto // превращает список задач в один ответ
+            var response = tasks.Select(t => new TaskResponseDto
             {
                 Id = t.Id,
                 Title = t.Title,
@@ -110,10 +126,10 @@ namespace RandomTaskManager.Controllers
         /// <summary>
         /// [DEV ONLY] Сброс состояния всех задач и лимитов
         /// </summary>
+        [AllowAnonymous] // Можно вызывать сброс в режиме разработки без токена
         [HttpPost("reset")]
         public async Task<IActionResult> ResetData()
         {
-            // эндпоинт работает только при локальной разработке
             if (!_env.IsDevelopment())
             {
                 return Forbid("Данный метод доступен только в режиме разработки.");

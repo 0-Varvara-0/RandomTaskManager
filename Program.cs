@@ -1,38 +1,76 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using RandomTaskManager.Data;
 using RandomTaskManager.Services.Implementations;
 using RandomTaskManager.Services.Interfaces;
+using System.Text;
 
-var builder = WebApplication.CreateBuilder(args); //Конфигурация приложения
+var builder = WebApplication.CreateBuilder(args);
 
 // Подключение к PostgreSQL
-builder.Services.AddDbContext<AppDbContext>(options => // говорит использовать драйвер постгреса
-    options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 // Регистрация сервисов бизнес-логики
 builder.Services.AddScoped<ILimitService, LimitService>();
 builder.Services.AddScoped<ITaskService, TaskService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
 
-// Добавление поддержки контроллеров
+// Настройка JWT-аутентификации
+var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Не настроен Jwt:Key в appsettings.json");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey))
+        };
+    });
+
+builder.Services.AddAuthorization();
+
+// Контроллеры и Swagger с кнопкой Authorize
 builder.Services.AddControllers();
-
-// Добавление генераторов спецификации Swagger / OpenAPI
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Вставьте полученный JWT-токен (без слова Bearer)"
+    });
+
+    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+    });
+});
 
 var app = builder.Build();
 
-// Включение веб-интерфейса Swagger UI в режиме разработки
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection(); // Перенаправление HTTP-запросов на HTTPS
-app.UseRouting(); // Маршрутизация запросов
+app.UseHttpsRedirection();
+app.UseRouting();
+
+app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllers(); // эндпоинт маршрутизации
+app.MapControllers();
 
 app.Run();
