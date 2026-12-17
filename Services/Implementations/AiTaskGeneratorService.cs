@@ -20,7 +20,7 @@ namespace RandomTaskManager.Services.Implementations
         }
 
         // Генерация задачи с использованием нейросети Gemini
-        public async Task<TaskEntity?> GenerateTaskAsync(Period period, int? categoryId, string? categoryName)
+        public async Task<TaskEntity?> GenerateTaskAsync(Period period, int? categoryId, string? categoryName, string? tagName = null)
         {
             // Проверка наличия API-ключа Gemini в конфигурации
             var apiKey = _configuration["Gemini:ApiKey"];
@@ -40,9 +40,12 @@ namespace RandomTaskManager.Services.Implementations
 
             string categoryText = string.IsNullOrEmpty(categoryName) ? "любой полезной категории (спорт, обучение, быт)" : $"категории «{categoryName}»";
 
-            string prompt = $"Придумай одну конкретную, выполнимую и интересную задачу для мобильного трекера привычек {periodText} из {categoryText}. " +
+            // Если пользователь выбрал конкретный тег — добавляем его в промпт как дополнительное пожелание
+            string tagText = string.IsNullOrEmpty(tagName) ? "" : $" с учётом тега «{tagName}»";
+
+            string prompt = $"Придумай одну конкретную, выполнимую и интересную задачу для мобильного трекера привычек {periodText} из {categoryText}{tagText}. " +
                             "Ответь СТРОГО в формате JSON без markdown-обёрток со следующими полями: " +
-                            "{\"title\": \"короткое название до 50 символов\", \"description\": \"понятное описание 1-2 предложения\", \"durationMinutes\": число_минут, \"difficulty\": число_от_1_до_3}.";
+                            "{\"title\": \"короткое название до 50 символов\", \"description\": \"понятное описание 1-2 предложения\", \"durationMinutes\": число_минут, \"difficulty\": число_от_1_до_3}."; ;
 
             // Формирование тела запроса к API Gemini
             var requestBody = new

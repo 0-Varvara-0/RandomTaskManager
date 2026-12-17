@@ -125,11 +125,11 @@ namespace RandomTaskManager.Mobile.Services
 
         // Генерация задачи с помощью AI
 
-        public async Task<(TaskResponse? Task, string ErrorMessage)> GenerateAiTaskAsync(int period, int? categoryId = null)
+        public async Task<(TaskResponse? Task, string ErrorMessage)> GenerateAiTaskAsync(int period, int? categoryId = null, int? tagId = null)
         {
             try
             {
-                var request = new GenerateTaskRequest { Period = period, CategoryId = categoryId };
+                var request = new GenerateTaskRequest { Period = period, CategoryId = categoryId, TagId = tagId };
                 var response = await _httpClient.PostAsJsonAsync("/api/Tasks/generate-ai", request);
 
                 if (response.IsSuccessStatusCode)

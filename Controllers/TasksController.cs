@@ -1,9 +1,10 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RandomTaskManager.Data;
 using RandomTaskManager.DTOs.Tasks;
-using RandomTaskManager.Models.Entities;
 using RandomTaskManager.Services.Interfaces;
 using System.Security.Claims;
+using Microsoft.EntityFrameworkCore;
 
 namespace RandomTaskManager.Controllers
 {
@@ -33,6 +34,20 @@ namespace RandomTaskManager.Controllers
         }
 
         /// <summary>
+        /// Получение списка всех тегов для выпадающего списка в мобильном приложении
+        /// </summary>
+        [HttpGet("tags")]
+        public async Task<IActionResult> GetTags([FromServices] AppDbContext db)
+        {
+            var tags = await db.Tags
+                .AsNoTracking()
+                .Select(t => new { t.Id, t.Name })
+                .ToListAsync();
+
+            return Ok(tags);
+        }
+
+        /// <summary>
         /// Сгенерировать уникальную задачу через нейросеть (Gemini API)
         /// </summary>
         [HttpPost("generate-ai")]
@@ -41,7 +56,7 @@ namespace RandomTaskManager.Controllers
             try
             {
                 int userId = GetCurrentUserId();
-                var task = await _taskService.GenerateAiTaskAsync(userId, request.Period, request.CategoryId);
+                var task = await _taskService.GenerateAiTaskAsync(userId, request.Period, request.CategoryId, request.TagId);
 
                 if (task == null)
                 {

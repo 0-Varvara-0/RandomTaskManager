@@ -7,5 +7,6 @@ namespace RandomTaskManager.DTOs.Tasks
     {
         public Period Period { get; set; } = Period.Day;
         public int? CategoryId { get; set; }
+        public int? TagId { get; set; }
     }
 }

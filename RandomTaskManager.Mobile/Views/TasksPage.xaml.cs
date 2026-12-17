@@ -28,10 +28,14 @@ public partial class TasksPage : ContentPage
         SetLoading(true);
         int period = PeriodPicker.SelectedIndex >= 0 ? PeriodPicker.SelectedIndex : 0;
 
+        // Индекс 0 = "Любая" (передаём null), индексы 1..8 совпадают с Id категорий в БД
         int? categoryId = CategoryPicker.SelectedIndex > 0 ? CategoryPicker.SelectedIndex : null;
 
-        // Вызываем API для генерации задачи
-        var (task, error) = await _apiService.GenerateAiTaskAsync(period, categoryId);
+        // Индекс 0 = "Без тега" (передаём null), индексы 1..6 совпадают с Id тегов в БД
+        int? tagId = TagPicker.SelectedIndex > 0 ? TagPicker.SelectedIndex : null;
+
+        // Вызываем API для генерации задачи с учётом периода, категории и тега
+        var (task, error) = await _apiService.GenerateAiTaskAsync(period, categoryId, tagId);
         SetLoading(false);
 
         if (task == null)
@@ -43,7 +47,12 @@ public partial class TasksPage : ContentPage
         _pendingTask = task;
         PendingTitleLabel.Text = task.Title;
         PendingDescriptionLabel.Text = task.Description;
-        PendingMetaLabel.Text = $"Период: {task.Period} • ~{task.DurationMinutes} мин.";
+
+        // Формируем строку с информацией о периоде, длительности, категории и тегах
+        string categoryInfo = !string.IsNullOrEmpty(task.CategoryName) ? $" • {task.CategoryName}" : "";
+        string tagsInfo = task.Tags.Count > 0 ? $" • {string.Join(", ", task.Tags)}" : "";
+        PendingMetaLabel.Text = $"Период: {task.Period} • ~{task.DurationMinutes} мин.{categoryInfo}{tagsInfo}";
+        
         PendingTaskCard.IsVisible = true;
     }
 
@@ -99,9 +108,14 @@ public partial class TasksPage : ContentPage
                 FontSize = 14,
                 TextColor = Colors.DimGray
             });
+
+            // Формируем строку с информацией о периоде, длительности, категории и тегах
+            string categoryInfo = !string.IsNullOrEmpty(task.CategoryName) ? $" • {task.CategoryName}" : "";
+            string tagsInfo = task.Tags.Count > 0 ? $" • {string.Join(", ", task.Tags)}" : "";
+
             stack.Children.Add(new Label
             {
-                Text = $"{task.Period} • ~{task.DurationMinutes} мин.",
+                Text = $"{task.Period} • ~{task.DurationMinutes} мин.{categoryInfo}{tagsInfo}",
                 FontSize = 12,
                 TextColor = Colors.Gray
             });

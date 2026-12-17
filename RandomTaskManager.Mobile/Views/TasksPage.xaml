@@ -33,9 +33,29 @@
                         <Picker.ItemsSource>
                             <x:Array Type="{x:Type x:String}">
                                 <x:String>Любая</x:String>
-                                <x:String>Спорт / Здоровье</x:String>
-                                <x:String>Обучение</x:String>
-                                <x:String>Быт / Продуктивность</x:String>
+                                <x:String>Спорт и здоровье</x:String>
+                                <x:String>Учёба и навыки</x:String>
+                                <x:String>Дом и порядок</x:String>
+                                <x:String>Творчество</x:String>
+                                <x:String>Продуктивность и работа</x:String>
+                                <x:String>Финансы</x:String>
+                                <x:String>Социализация и общение</x:String>
+                                <x:String>Отдых и ментальное здоровье</x:String>
+                            </x:Array>
+                        </Picker.ItemsSource>
+                    </Picker>
+
+                    <Label Text="Выберите тег:" FontSize="13" TextColor="Gray" />
+                    <Picker x:Name="TagPicker" Title="Без тега">
+                        <Picker.ItemsSource>
+                            <x:Array Type="{x:Type x:String}">
+                                <x:String>Без тега</x:String>
+                                <x:String>#быстро</x:String>
+                                <x:String>#здоровье</x:String>
+                                <x:String>#саморазвитие</x:String>
+                                <x:String>#челлендж</x:String>
+                                <x:String>#фокус</x:String>
+                                <x:String>#отдых</x:String>
                             </x:Array>
                         </Picker.ItemsSource>
                     </Picker>

@@ -18,6 +18,6 @@ namespace RandomTaskManager.Services.Interfaces
         Task ResetDatabaseStateAsync();
 
         // Генерация задачи через нейросеть
-        Task<TaskEntity?> GenerateAiTaskAsync(int userId, Period period, int? categoryId = null);
+        Task<TaskEntity?> GenerateAiTaskAsync(int userId, Period period, int? categoryId = null, int? tagId = null);
     }
 }

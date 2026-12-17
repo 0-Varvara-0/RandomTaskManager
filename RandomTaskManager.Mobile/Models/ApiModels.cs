@@ -30,6 +30,7 @@ namespace RandomTaskManager.Mobile.Models
     {
         public int Period { get; set; } // 0 = Day, 1 = Week, 2 = Month
         public int? CategoryId { get; set; }
+        public int? TagId { get; set; }
     }
 
     // Ответ на генерацию задачи

@@ -103,7 +103,7 @@ namespace RandomTaskManager.Services.Implementations
         }
 
         // Генерация уникальной задачи через нейросеть Gemini
-        public async Task<TaskEntity?> GenerateAiTaskAsync(int userId, Period period, int? categoryId = null)
+        public async Task<TaskEntity?> GenerateAiTaskAsync(int userId, Period period, int? categoryId = null, int? tagId = null)
         {
             // Проверяем суточный лимит (3 попытки)
             if (!await _limitService.CanGenerateTaskAsync(userId, period))
@@ -121,44 +121,55 @@ namespace RandomTaskManager.Services.Implementations
                 await _context.SaveChangesAsync();
             }
 
-            // Определяем категорию для задачи и её название для промпта ИИ
+            // Определяем категорию
             string? categoryName = null;
-
             if (categoryId.HasValue && categoryId.Value > 0)
             {
-                // Если пользователь выбрал конкретную категорию — ищем её в БД
                 var category = await _context.Categories.FindAsync(categoryId.Value);
                 categoryName = category?.Name;
             }
 
-            // Если категория не выбрана или указанного Id нет в БД — выбираем случайную реально существующую категорию из таблицы
+            // Если категория не указана и не найдена — выбираем случайную из базы
             if (categoryName == null)
             {
                 var allCategories = await _context.Categories.AsNoTracking().ToListAsync();
                 if (allCategories.Count == 0)
-                {
                     throw new InvalidOperationException("В базе данных нет ни одной категории. Проверьте DbInitializer.");
-                }
 
                 var randomCategory = allCategories[Random.Shared.Next(allCategories.Count)];
                 categoryId = randomCategory.Id;
                 categoryName = randomCategory.Name;
             }
 
-            // Запрашиваем новую задачу у Gemini API
-            var aiTask = await _aiGenerator.GenerateTaskAsync(period, categoryId, categoryName);
+            // Ищем выбранный тег
+            Models.Entities.Tag? selectedTag = null;
+            if (tagId.HasValue && tagId.Value > 0)
+            {
+                selectedTag = await _context.Tags.FindAsync(tagId.Value);
+            }
+
+            // Запрашиваем новую задачу у Gemini API, передавая категорию и название тега
+            var aiTask = await _aiGenerator.GenerateTaskAsync(period, categoryId, categoryName, selectedTag?.Name);
             if (aiTask == null) return null;
+
+            // Если тег был выбран — привязываем его к задаче
+            if (selectedTag != null)
+            {
+                aiTask.Tags.Add(selectedTag);
+            }
 
             // Переводим задачу в статус Pending и привязываем к пользователю
             aiTask.UserId = userId;
             aiTask.Status = TaskStatus.Pending;
 
+            // Увеличиваем количество использованных попыток генерации задач для пользователя
+            await _limitService.IncrementUsageAsync(userId, period);
+
             // Сохраняем новую задачу в PostgreSQL и списываем 1 попытку лимита
             _context.Tasks.Add(aiTask);
-            await _limitService.IncrementUsageAsync(userId, period);
             await _context.SaveChangesAsync();
 
-            // Подгружаем навигационное свойство Category, чтобы имя категории вернулось в DTO
+            // Подгружаем навигационные свойства, чтобы категория и тег вернулись в DTO
             await _context.Entry(aiTask).Reference(t => t.Category).LoadAsync();
 
             return aiTask;
