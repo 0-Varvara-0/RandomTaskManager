@@ -121,12 +121,28 @@ namespace RandomTaskManager.Services.Implementations
                 await _context.SaveChangesAsync();
             }
 
-            // Узнаём название категории для промпта (если выбрана)
+            // Определяем категорию для задачи и её название для промпта ИИ
             string? categoryName = null;
+
             if (categoryId.HasValue && categoryId.Value > 0)
             {
+                // Если пользователь выбрал конкретную категорию — ищем её в БД
                 var category = await _context.Categories.FindAsync(categoryId.Value);
                 categoryName = category?.Name;
+            }
+
+            // Если категория не выбрана или указанного Id нет в БД — выбираем случайную реально существующую категорию из таблицы
+            if (categoryName == null)
+            {
+                var allCategories = await _context.Categories.AsNoTracking().ToListAsync();
+                if (allCategories.Count == 0)
+                {
+                    throw new InvalidOperationException("В базе данных нет ни одной категории. Проверьте DbInitializer.");
+                }
+
+                var randomCategory = allCategories[Random.Shared.Next(allCategories.Count)];
+                categoryId = randomCategory.Id;
+                categoryName = randomCategory.Name;
             }
 
             // Запрашиваем новую задачу у Gemini API

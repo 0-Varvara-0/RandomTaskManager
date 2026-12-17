@@ -67,44 +67,6 @@ namespace RandomTaskManager.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Achievements");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Conditions = "Complete_1",
-                            Description = "Выполнить свою самую первую задачу",
-                            Icon = "🏆",
-                            Title = "Первый шаг",
-                            Type = 0
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Conditions = "Complete_3",
-                            Description = "Выполнить 3 задачи",
-                            Icon = "🔥",
-                            Title = "Продуктивный старт",
-                            Type = 0
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Conditions = "Category_1",
-                            Description = "Выполнить задачу из категории «Спорт и Здоровье»",
-                            Icon = "💪",
-                            Title = "Спортсмен",
-                            Type = 2
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Conditions = "Period_Week",
-                            Description = "Выполнить недельную задачу",
-                            Icon = "📅",
-                            Title = "Покоритель недели",
-                            Type = 1
-                        });
                 });
 
             modelBuilder.Entity("RandomTaskManager.Models.Entities.Category", b =>
@@ -130,29 +92,6 @@ namespace RandomTaskManager.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Categories");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Description = "Физические упражнения и активность",
-                            Icon = "",
-                            Name = "Спорт и Здоровье"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Description = "Чтение, языки, программирование",
-                            Icon = "",
-                            Name = "Обучение и Развитие"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Description = "Уборка, планирование, порядок",
-                            Icon = "",
-                            Name = "Быт и Органайзер"
-                        });
                 });
 
             modelBuilder.Entity("RandomTaskManager.Models.Entities.Tag", b =>
@@ -170,28 +109,6 @@ namespace RandomTaskManager.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Tags");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Name = "#быстро"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Name = "#здоровье"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Name = "#саморазвитие"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            Name = "#челлендж"
-                        });
                 });
 
             modelBuilder.Entity("RandomTaskManager.Models.Entities.Task", b =>
@@ -238,56 +155,6 @@ namespace RandomTaskManager.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("Tasks");
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            CategoryId = 1,
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Быстрый разгон крови",
-                            Difficulty = 1,
-                            DurationMinutes = 0,
-                            Period = 0,
-                            Status = 0,
-                            Title = "Сделать 20 отжиманий"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            CategoryId = 1,
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Поддержание водного баланса",
-                            Difficulty = 1,
-                            DurationMinutes = 0,
-                            Period = 0,
-                            Status = 0,
-                            Title = "Выпить 2 литра воды"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            CategoryId = 2,
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Любая художественная или учебная литература",
-                            Difficulty = 2,
-                            DurationMinutes = 0,
-                            Period = 1,
-                            Status = 0,
-                            Title = "Прочитать 100 страниц книги"
-                        },
-                        new
-                        {
-                            Id = 4,
-                            CategoryId = 2,
-                            CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Description = "Завершить все лекции и практические задания",
-                            Difficulty = 3,
-                            DurationMinutes = 0,
-                            Period = 2,
-                            Status = 0,
-                            Title = "Пройти модуль онлайн-курса"
-                        });
                 });
 
             modelBuilder.Entity("RandomTaskManager.Models.Entities.User", b =>

@@ -61,6 +61,13 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+// Инициализация базы данных и сидинг данных
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    await RandomTaskManager.Data.DbInitializer.SeedAsync(db);
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();

@@ -19,6 +19,7 @@ namespace RandomTaskManager.Services.Implementations
             _configuration = configuration;
         }
 
+        // Генерация задачи с использованием нейросети Gemini
         public async Task<TaskEntity?> GenerateTaskAsync(Period period, int? categoryId, string? categoryName)
         {
             // Проверка наличия API-ключа Gemini в конфигурации
@@ -62,12 +63,21 @@ namespace RandomTaskManager.Services.Implementations
             var url = $"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={apiKey}";
             var content = new StringContent(JsonSerializer.Serialize(requestBody), Encoding.UTF8, "application/json");
 
-            // Отправка POST-запроса к API Gemini
-            var response = await _httpClient.PostAsync(url, content);
-            if (!response.IsSuccessStatusCode)
+            // Отправка POST-запроса к API Gemini с автоповтором при 503
+            HttpResponseMessage? response = null;
+            for (int attempt = 1; attempt <= 3; attempt++)
             {
-                var errorText = await response.Content.ReadAsStringAsync();
-                throw new InvalidOperationException($"Ошибка Gemini API ({response.StatusCode}): {errorText}");
+                response = await _httpClient.PostAsync(url, content);
+                if (response.StatusCode != System.Net.HttpStatusCode.ServiceUnavailable) break;
+
+                await Task.Delay(1500); // ждём 1.5 секунды и пробуем снова
+            }
+
+            // Проверка успешности ответа от API Gemini
+            if (response == null || !response.IsSuccessStatusCode)
+            {
+                var errorText = response != null ? await response.Content.ReadAsStringAsync() : "Нет ответа";
+                throw new InvalidOperationException($"Ошибка Gemini API ({response?.StatusCode}): {errorText}");
             }
 
             // Чтение и десериализация ответа от API Gemini
