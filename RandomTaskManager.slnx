@@ -1,4 +1,4 @@
 <Solution>
-  <Project Path="../RandomTaskManager.Mobile/RandomTaskManager.Mobile.csproj" Id="8d635192-6c57-4fe7-9d4e-f9074cd8224b" />
   <Project Path="RandomTaskManager.csproj" />
+  <Project Path="RandomTaskManager.Mobile/RandomTaskManager.Mobile.csproj" />
 </Solution>

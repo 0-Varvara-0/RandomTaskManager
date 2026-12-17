@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RandomTaskManager.Mobile.Views.LoginPage"
+             Title="Авторизация"
+             Shell.NavBarIsVisible="False">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="30,60,30,30" Spacing="16" VerticalOptions="Center">
+
+            <Label Text="Random Task Manager"
+                   FontSize="28"
+                   FontAttributes="Bold"
+                   HorizontalOptions="Center" />
+
+            <Label x:Name="SubtitleLabel"
+                   Text="Войдите в аккаунт"
+                   FontSize="16"
+                   TextColor="Gray"
+                   HorizontalOptions="Center"
+                   Margin="0,0,0,10" />
+
+            <!-- Поле имени (показывается только при регистрации) -->
+            <Entry x:Name="UsernameEntry"
+                   Placeholder="Имя пользователя"
+                   IsVisible="False"
+                   ClearButtonVisibility="WhileEditing" />
+
+            <Entry x:Name="EmailEntry"
+                   Placeholder="Email"
+                   Keyboard="Email"
+                   ClearButtonVisibility="WhileEditing" />
+
+            <Entry x:Name="PasswordEntry"
+                   Placeholder="Пароль"
+                   IsPassword="True"
+                   ClearButtonVisibility="WhileEditing" />
+
+            <!-- Индикатор загрузки во время запроса к API -->
+            <ActivityIndicator x:Name="LoadingIndicator"
+                               IsRunning="False"
+                               IsVisible="False"
+                               HorizontalOptions="Center" />
+
+            <Label x:Name="ErrorLabel"
+                   TextColor="Red"
+                   FontSize="13"
+                   HorizontalOptions="Center"
+                   IsVisible="False" />
+
+            <Button x:Name="SubmitButton"
+                    Text="Войти"
+                    FontAttributes="Bold"
+                    HeightRequest="48"
+                    Clicked="OnSubmitClicked" />
+
+            <Button x:Name="ToggleModeButton"
+                    Text="Нет аккаунта? Зарегистрироваться"
+                    BackgroundColor="Transparent"
+                    TextColor="#512BD4"
+                    Clicked="OnToggleModeClicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

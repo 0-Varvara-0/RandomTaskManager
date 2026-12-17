@@ -1,0 +1,73 @@
+﻿using System.Text.Json.Serialization;
+
+namespace RandomTaskManager.Mobile.Models
+{
+    // Авторизация
+    public class LoginRequest
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+
+    // Регистрация
+    public class RegisterRequest
+    {
+        public string Username { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+
+    // Ответ на успешную авторизацию
+    public class AuthResponse
+    {
+        public string Token { get; set; } = string.Empty;
+        public string Username { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+    }
+
+    // Задачи
+    public class GenerateTaskRequest
+    {
+        public int Period { get; set; } // 0 = Day, 1 = Week, 2 = Month
+        public int? CategoryId { get; set; }
+    }
+
+    // Ответ на генерацию задачи
+    public class TaskResponse
+    {
+        public int Id { get; set; }
+        public string Title { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Period { get; set; } = string.Empty;
+        public string Status { get; set; } = string.Empty;
+        public int DurationMinutes { get; set; }
+        public string? CategoryName { get; set; }
+        public List<string> Tags { get; set; } = new();
+    }
+
+    // Ответ на завершение задачи
+    public class CompleteTaskResponse
+    {
+        public string Message { get; set; } = string.Empty;
+
+        [JsonPropertyName("newAchievements")] // Используем атрибут для указания имени свойства в JSON
+        public List<string> UnlockedAchievements { get; set; } = new();
+    }
+
+    // Профиль и достижения
+    public class ProfileResponse
+    {
+        public string Username { get; set; } = string.Empty;
+        public string Email { get; set; } = string.Empty;
+        public int CompletedTasksCount { get; set; }
+        public List<AchievementItem> Achievements { get; set; } = new();
+    }
+
+    // Достижение
+    public class AchievementItem
+    {
+        public string Title { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public bool IsUnlocked { get; set; }
+    }
+}

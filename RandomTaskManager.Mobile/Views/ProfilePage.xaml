@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RandomTaskManager.Mobile.Views.ProfilePage"
+             Title="Профиль">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <!-- Карточка пользователя -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="#512BD4"
+                    StrokeThickness="1"
+                    Padding="16">
+                <VerticalStackLayout Spacing="6">
+                    <Label x:Name="UsernameLabel"
+                           Text="Загрузка..."
+                           FontSize="22"
+                           FontAttributes="Bold" />
+                    <Label x:Name="EmailLabel"
+                           FontSize="14"
+                           TextColor="Gray" />
+                    <Label x:Name="CompletedCountLabel"
+                           FontSize="15"
+                           FontAttributes="Bold"
+                           TextColor="#512BD4"
+                           Margin="0,6,0,0" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Список достижений -->
+            <Label Text="Достижения"
+                   FontSize="18"
+                   FontAttributes="Bold"
+                   Margin="0,8,0,0" />
+
+            <VerticalStackLayout x:Name="AchievementsContainer" Spacing="10" />
+
+            <!-- Кнопка выхода -->
+            <Button Text="Выйти из аккаунта"
+                    BackgroundColor="#D32F2F"
+                    TextColor="White"
+                    FontAttributes="Bold"
+                    HeightRequest="46"
+                    Margin="0,20,0,0"
+                    Clicked="OnLogoutClicked" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

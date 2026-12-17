@@ -1,0 +1,238 @@
+﻿using RandomTaskManager.Mobile.Models;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace RandomTaskManager.Mobile.Services
+{
+    public class ApiService
+    {
+        private readonly HttpClient _httpClient;
+        private readonly JsonSerializerOptions _jsonOptions;
+
+        // Адрес твоего локального бэкенда:
+        // Для Windows-приложения используется localhost:7288
+        // Для Android-эмулятора - 10.0.2.2
+        private readonly string _baseUrl = DeviceInfo.Platform == DevicePlatform.Android ? "https://10.0.2.2:7288" : "https://localhost:7288";
+
+        private string? _jwtToken;
+
+        public ApiService()
+        {
+            // Игнорируем ошибку самоподписанного SSL-сертификата localhost
+            var handler = new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+            };
+
+            _httpClient = new HttpClient(handler)
+            {
+                BaseAddress = new Uri(_baseUrl)
+            };
+
+            _jsonOptions = new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            };
+        }
+
+        // Проверка, есть ли сохранённый токен
+        public async Task<bool> IsLoggedInAsync()
+        {
+            if (string.IsNullOrEmpty(_jwtToken))
+            {
+                _jwtToken = await SecureStorage.Default.GetAsync("jwt_token");
+            }
+
+            if (!string.IsNullOrEmpty(_jwtToken))
+            {
+                _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _jwtToken);
+                return true;
+            }
+
+            return false;
+        }
+
+        // Выход из аккаунта
+        public void Logout()
+        {
+            _jwtToken = null;
+            SecureStorage.Default.Remove("jwt_token");
+            _httpClient.DefaultRequestHeaders.Authorization = null;
+        }
+
+        // Сохранение токена после входа/регистрации
+        private async Task SaveTokenAsync(string token)
+        {
+            _jwtToken = token;
+            await SecureStorage.Default.SetAsync("jwt_token", token);
+            _httpClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _jwtToken);
+        }
+
+        // Регистрация
+        public async Task<(bool Success, string ErrorMessage)> RegisterAsync(string username, string email, string password)
+        {
+            try
+            {
+                var request = new RegisterRequest { Username = username, Email = email, Password = password };
+                var response = await _httpClient.PostAsJsonAsync("/api/Auth/register", request); // автоматически превращает C#-объект в JSON и отправляет POST-запрос
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var auth = await response.Content.ReadFromJsonAsync<AuthResponse>(_jsonOptions); // автоматически превращает JSON-ответ в C#-объект
+                    if (auth != null && !string.IsNullOrEmpty(auth.Token))
+                    {
+                        await SaveTokenAsync(auth.Token);
+                        return (true, string.Empty);
+                    }
+                }
+
+                var error = await ReadErrorMessageAsync(response);
+                return (false, error);
+            }
+            catch (Exception ex)
+            {
+                return (false, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
+        // Вход в аккаунт
+        public async Task<(bool Success, string ErrorMessage)> LoginAsync(string email, string password)
+        {
+            try
+            {
+                var request = new LoginRequest { Email = email, Password = password };
+                var response = await _httpClient.PostAsJsonAsync("/api/Auth/login", request);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var auth = await response.Content.ReadFromJsonAsync<AuthResponse>(_jsonOptions);
+                    if (auth != null && !string.IsNullOrEmpty(auth.Token))
+                    {
+                        await SaveTokenAsync(auth.Token);
+                        return (true, string.Empty);
+                    }
+                }
+
+                var error = await ReadErrorMessageAsync(response);
+                return (false, error);
+            }
+            catch (Exception ex)
+            {
+                return (false, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
+        // Генерация задачи с помощью AI
+
+        public async Task<(TaskResponse? Task, string ErrorMessage)> GenerateAiTaskAsync(int period, int? categoryId = null)
+        {
+            try
+            {
+                var request = new GenerateTaskRequest { Period = period, CategoryId = categoryId };
+                var response = await _httpClient.PostAsJsonAsync("/api/Tasks/generate-ai", request);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var task = await response.Content.ReadFromJsonAsync<TaskResponse>(_jsonOptions);
+                    return (task, string.Empty);
+                }
+
+                return (null, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (null, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
+        // Принятие задачи
+        public async Task<(bool Success, string ErrorMessage)> AcceptTaskAsync(int taskId)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsync($"/api/Tasks/accept/{taskId}", null);
+                if (response.IsSuccessStatusCode) return (true, string.Empty);
+                return (false, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (false, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
+        // Завершение задачи
+        public async Task<(CompleteTaskResponse? Result, string ErrorMessage)> CompleteTaskAsync(int taskId)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsync($"/api/Tasks/complete/{taskId}", null);
+                if (response.IsSuccessStatusCode)
+                {
+                    var result = await response.Content.ReadFromJsonAsync<CompleteTaskResponse>(_jsonOptions);
+                    return (result, string.Empty);
+                }
+                return (null, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (null, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
+        // Получение списка активных задач
+        public async Task<List<TaskResponse>> GetActiveTasksAsync()
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync("/api/Tasks/active");
+                if (response.IsSuccessStatusCode)
+                {
+                    return await response.Content.ReadFromJsonAsync<List<TaskResponse>>(_jsonOptions) ?? new();
+                }
+            }
+            catch
+            {
+                // Возвращаем пустой список при ошибке
+            }
+            return new();
+        }
+
+        // Получение профиля пользователя
+        public async Task<ProfileResponse?> GetProfileAsync()
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync("/api/Profile");
+                if (response.IsSuccessStatusCode)
+                {
+                    return await response.Content.ReadFromJsonAsync<ProfileResponse>(_jsonOptions);
+                }
+            }
+            catch
+            {
+                // Возвращаем null при ошибке
+            }
+            return null;
+        }
+
+        // Чтение сообщения об ошибке из ответа сервера
+        private async Task<string> ReadErrorMessageAsync(HttpResponseMessage response)
+        {
+            try
+            {
+                var json = await response.Content.ReadAsStringAsync();
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("message", out var msg))
+                {
+                    return msg.GetString() ?? $"Ошибка ({(int)response.StatusCode})";
+                }
+                return json;
+            }
+            catch
+            {
+                return $"Ошибка сервера ({(int)response.StatusCode})";
+            }
+        }
+    }
+}

@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RandomTaskManager.Mobile.Views.TasksPage"
+             Title="Задачи">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <!-- Блок генерации новой задачи через ИИ -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="#512BD4"
+                    StrokeThickness="1"
+                    Padding="16">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="Новая задача с ИИ"
+                           FontSize="18"
+                           FontAttributes="Bold" />
+
+                    <Label Text="Выберите период:" FontSize="13" TextColor="Gray" />
+                    <Picker x:Name="PeriodPicker" SelectedIndex="0">
+                        <Picker.ItemsSource>
+                            <x:Array Type="{x:Type x:String}">
+                                <x:String>День (10–40 мин)</x:String>
+                                <x:String>Неделя</x:String>
+                                <x:String>Месяц</x:String>
+                            </x:Array>
+                        </Picker.ItemsSource>
+                    </Picker>
+
+                    <Label Text="Выберите категорию:" FontSize="13" TextColor="Gray" />
+                    <Picker x:Name="CategoryPicker" SelectedIndex="0">
+                        <Picker.ItemsSource>
+                            <x:Array Type="{x:Type x:String}">
+                                <x:String>Любая</x:String>
+                                <x:String>Спорт / Здоровье</x:String>
+                                <x:String>Обучение</x:String>
+                                <x:String>Быт / Продуктивность</x:String>
+                            </x:Array>
+                        </Picker.ItemsSource>
+                    </Picker>
+
+                    <Button x:Name="GenerateButton"
+                            Text="Сгенерировать задачу"
+                            FontAttributes="Bold"
+                            HeightRequest="46"
+                            Clicked="OnGenerateClicked" />
+
+                    <ActivityIndicator x:Name="LoadingIndicator"
+                                       IsRunning="False"
+                                       IsVisible="False"
+                                       HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Карточка предпросмотра (статус Pending) -->
+            <Border x:Name="PendingTaskCard"
+                    IsVisible="False"
+                    StrokeShape="RoundRectangle 12"
+                    BackgroundColor="#F3EEFF"
+                    Stroke="#512BD4"
+                    StrokeThickness="1"
+                    Padding="16">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="ПРЕДЛОЖЕННАЯ ЗАДАЧА"
+                           FontSize="11"
+                           FontAttributes="Bold"
+                           TextColor="#512BD4" />
+                    <Label x:Name="PendingTitleLabel"
+                           FontSize="18"
+                           FontAttributes="Bold"
+                           TextColor="Black" />
+                    <Label x:Name="PendingDescriptionLabel"
+                           FontSize="14"
+                           TextColor="#333333" />
+                    <Label x:Name="PendingMetaLabel"
+                           FontSize="12"
+                           TextColor="Gray" />
+
+                    <Button Text="Принять задачу"
+                            BackgroundColor="#2E7D32"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            Margin="0,8,0,0"
+                            Clicked="OnAcceptPendingClicked" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Список активных задач (статус Active) -->
+            <Label Text="Активные задачи"
+                   FontSize="18"
+                   FontAttributes="Bold"
+                   Margin="0,8,0,0" />
+
+            <Label x:Name="EmptyActiveLabel"
+                   Text="Пока нет активных задач. Сгенерируйте и примите первую!"
+                   FontSize="14"
+                   TextColor="Gray"
+                   IsVisible="True" />
+
+            <VerticalStackLayout x:Name="ActiveTasksContainer" Spacing="12" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
