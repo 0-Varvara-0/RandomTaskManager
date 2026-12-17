@@ -13,13 +13,19 @@ namespace RandomTaskManager.Services.Implementations
         private readonly AppDbContext _context;
         private readonly ILimitService _limitService;
         private readonly IAchievementService _achievementService;
+        private readonly IAiTaskGeneratorService _aiGenerator;
 
-        // Внедряем контекст базы и сервис лимитов
-        public TaskService(AppDbContext context, ILimitService limitService, IAchievementService achievementService)
+        // Внедряем контекст базы, сервисы лимитов, достижений и ИИ-генерации
+        public TaskService(
+            AppDbContext context,
+            ILimitService limitService,
+            IAchievementService achievementService,
+            IAiTaskGeneratorService aiGenerator)
         {
             _context = context;
             _limitService = limitService;
             _achievementService = achievementService;
+            _aiGenerator = aiGenerator;
         }
 
         // Получение случайной задачи
@@ -141,6 +147,52 @@ namespace RandomTaskManager.Services.Implementations
             _context.UserLimits.RemoveRange(_context.UserLimits);
 
             await _context.SaveChangesAsync();
+        }
+
+        // Генерация уникальной задачи через нейросеть Gemini
+        public async Task<TaskEntity?> GenerateAiTaskAsync(int userId, Period period, int? categoryId = null)
+        {
+            // Проверяем суточный лимит (3 попытки)
+            if (!await _limitService.CanGenerateTaskAsync(userId, period))
+            {
+                throw new InvalidOperationException($"Вы исчерпали 3 попытки генерации задач на ({period}).");
+            }
+
+            // Если у пользователя уже висела предпросмотренная задача Pending — возвращаем её в каталог
+            var previousPendingTask = await _context.Tasks.FirstOrDefaultAsync(t => t.UserId == userId && t.Period == period && t.Status == TaskStatus.Pending);
+
+            if (previousPendingTask != null)
+            {
+                previousPendingTask.UserId = null;
+                previousPendingTask.Status = TaskStatus.Available;
+                await _context.SaveChangesAsync();
+            }
+
+            // Узнаём название категории для промпта (если выбрана)
+            string? categoryName = null;
+            if (categoryId.HasValue && categoryId.Value > 0)
+            {
+                var category = await _context.Categories.FindAsync(categoryId.Value);
+                categoryName = category?.Name;
+            }
+
+            // Запрашиваем новую задачу у Gemini API
+            var aiTask = await _aiGenerator.GenerateTaskAsync(period, categoryId, categoryName);
+            if (aiTask == null) return null;
+
+            // Переводим задачу в статус Pending и привязываем к пользователю
+            aiTask.UserId = userId;
+            aiTask.Status = TaskStatus.Pending;
+
+            // Сохраняем новую задачу в PostgreSQL и списываем 1 попытку лимита
+            _context.Tasks.Add(aiTask);
+            await _limitService.IncrementUsageAsync(userId, period);
+            await _context.SaveChangesAsync();
+
+            // Подгружаем навигационное свойство Category, чтобы имя категории вернулось в DTO
+            await _context.Entry(aiTask).Reference(t => t.Category).LoadAsync();
+
+            return aiTask;
         }
     }
 }

@@ -19,5 +19,8 @@ namespace RandomTaskManager.Services.Interfaces
 
         // Сброс базы данных
         Task ResetDatabaseStateAsync();
+
+        // Генерация задачи через нейросеть
+        Task<TaskEntity?> GenerateAiTaskAsync(int userId, Period period, int? categoryId = null);
     }
 }

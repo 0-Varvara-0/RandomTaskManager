@@ -17,6 +17,7 @@ builder.Services.AddScoped<ILimitService, LimitService>();
 builder.Services.AddScoped<ITaskService, TaskService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IAchievementService, AchievementService>();
+builder.Services.AddHttpClient<IAiTaskGeneratorService, AiTaskGeneratorService>();
 
 // Настройка JWT-аутентификации
 var jwtKey = builder.Configuration["Jwt:Key"] ?? throw new InvalidOperationException("Не настроен Jwt:Key в appsettings.json");

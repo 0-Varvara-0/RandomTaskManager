@@ -69,6 +69,42 @@ namespace RandomTaskManager.Controllers
         }
 
         /// <summary>
+        /// Сгенерировать уникальную задачу через нейросеть (Gemini API)
+        /// </summary>
+        [HttpPost("generate-ai")]
+        public async Task<IActionResult> GenerateAiTask([FromBody] GenerateTaskRequestDto request)
+        {
+            try
+            {
+                int userId = GetCurrentUserId();
+                var task = await _taskService.GenerateAiTaskAsync(userId, request.Period, request.CategoryId);
+
+                if (task == null)
+                {
+                    return BadRequest(new { message = "Не удалось сгенерировать задачу через ИИ." });
+                }
+
+                var response = new TaskResponseDto
+                {
+                    Id = task.Id,
+                    Title = task.Title,
+                    Description = task.Description,
+                    Period = task.Period.ToString(),
+                    Status = task.Status.ToString(),
+                    DurationMinutes = task.DurationMinutes,
+                    CategoryName = task.Category?.Name,
+                    Tags = task.Tags.Select(tag => tag.Name).ToList()
+                };
+
+                return Ok(response);
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        /// <summary>
         /// Подтвердить и принять предпросмотренную задачу в свой активный слот
         /// </summary>
         [HttpPost("accept/{taskId}")]
