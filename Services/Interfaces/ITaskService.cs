@@ -5,9 +5,6 @@ namespace RandomTaskManager.Services.Interfaces
 {
     public interface ITaskService
     {
-        // Вытягивает случайную задачу в указанный слот (Day, Week или Month)
-        Task<TaskEntity?> GetRandomTaskAsync(int userId, Period period, int? categoryId = null);
-
         // Закрепляет задачу за пользователем при нажатии кнопки «Принять»
         Task<bool> AcceptTaskAsync(int taskId, int userId);
 

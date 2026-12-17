@@ -28,53 +28,6 @@ namespace RandomTaskManager.Services.Implementations
             _aiGenerator = aiGenerator;
         }
 
-        // Получение случайной задачи
-        public async Task<TaskEntity?> GetRandomTaskAsync(int userId, Period period, int? categoryId = null)
-        {
-            // Проверяем, есть ли неиспользованные попытки для выбранного периода (Day/Week/Month)
-            if (!await _limitService.CanGenerateTaskAsync(userId, period))
-            {
-                throw new InvalidOperationException($"Вы исчерпали 3 попытки генерации задач на ({period}).");
-            }
-
-            var previousPendingTask = await _context.Tasks.FirstOrDefaultAsync(t => t.UserId == userId && t.Period == period && t.Status == TaskStatus.Pending);
-
-            if (previousPendingTask != null) // Если у пользователя уже висела предпросмотренная задача
-            {
-                previousPendingTask.UserId = null;
-                previousPendingTask.Status = TaskStatus.Available;
-            }
-
-            // Ищем доступные задачи из каталога
-            var query = _context.Tasks.Include(t => t.Category).Include(t => t.Tags).Where(t => t.Status == TaskStatus.Available && t.UserId == null && t.Period == period);
-
-            if (categoryId.HasValue) // если юзер выбирал категорию
-            {
-                query = query.Where(t => t.CategoryId == categoryId.Value);
-            }
-
-            var availableTasks = await query.ToListAsync(); // выполнение запроса
-
-            if (!availableTasks.Any()) // если не нашлось подходящей задачи
-            {
-                return null;
-            }
-
-            // Случайный выбор задачи из найденного списка доступных задач
-            var random = new Random();
-            var selectedTask = availableTasks[random.Next(availableTasks.Count)];
-
-            // Переводим задачу во временный статус Pending
-            selectedTask.UserId = userId;
-            selectedTask.Status = TaskStatus.Pending;
-
-            // Списываем 1 попытку реролла/генерации в LimitService
-            await _limitService.IncrementUsageAsync(userId, period);
-
-            await _context.SaveChangesAsync();
-            return selectedTask;
-        }
-
         // Принятие задачу
         public async Task<bool> AcceptTaskAsync(int taskId, int userId)
         {

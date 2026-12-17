@@ -33,42 +33,6 @@ namespace RandomTaskManager.Controllers
         }
 
         /// <summary>
-        /// Вытянуть случайную задачу на предпросмотр
-        /// </summary>
-        [HttpPost("generate")]
-        public async Task<IActionResult> GenerateTask([FromBody] GenerateTaskRequestDto request)
-        {
-            try
-            {
-                int userId = GetCurrentUserId();
-                var task = await _taskService.GetRandomTaskAsync(userId, request.Period, request.CategoryId);
-
-                if (task == null)
-                {
-                    return NotFound(new { message = "Нет доступных задач в каталоге для выбранного периода или категории." });
-                }
-
-                var response = new TaskResponseDto
-                {
-                    Id = task.Id,
-                    Title = task.Title,
-                    Description = task.Description,
-                    Period = task.Period.ToString(),
-                    Status = task.Status.ToString(),
-                    DurationMinutes = task.DurationMinutes,
-                    CategoryName = task.Category?.Name,
-                    Tags = task.Tags.Select(tag => tag.Name).ToList()
-                };
-
-                return Ok(response);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-        }
-
-        /// <summary>
         /// Сгенерировать уникальную задачу через нейросеть (Gemini API)
         /// </summary>
         [HttpPost("generate-ai")]
