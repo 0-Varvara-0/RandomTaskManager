@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using RandomTaskManager.Data;
 using RandomTaskManager.Services.Interfaces;
 using System.Security.Claims;
 
@@ -11,10 +12,14 @@ namespace RandomTaskManager.Controllers
     public class ProfileController : ControllerBase
     {
         private readonly IAchievementService _achievementService;
+        private readonly AppDbContext _db;
+        private readonly IWebHostEnvironment _env;
 
-        public ProfileController(IAchievementService achievementService)
+        public ProfileController(IAchievementService achievementService, AppDbContext db, IWebHostEnvironment env)
         {
             _achievementService = achievementService;
+            _db = db;
+            _env = env;
         }
 
         [HttpGet]
@@ -30,5 +35,81 @@ namespace RandomTaskManager.Controllers
             var profile = await _achievementService.GetUserProfileAsync(userId);
             return Ok(profile);
         }
+
+        [HttpPost("avatar")]
+        // Загрузка нового аватара пользователя
+        public async Task<IActionResult> UploadAvatar(IFormFile file)
+        {
+            // Получаем идентификатор текущего пользователя из JWT-токена
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out int userId))
+                return Unauthorized();
+
+            if (file == null || file.Length == 0)
+                return BadRequest(new { message = "Файл не выбран." });
+
+            // Проверяем расширение файла
+            var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp" };
+            var extension = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (!allowedExtensions.Contains(extension))
+                return BadRequest(new { message = "Допустимы только изображения (jpg, png, webp)." });
+
+            // Находим пользователя в базе данных
+            var user = await _db.Users.FindAsync(userId);
+            if (user == null)
+                return NotFound();
+
+            // Создаем директорию для аватаров, если она не существует
+            var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var avatarsDir = Path.Combine(webRoot, "avatars");
+            Directory.CreateDirectory(avatarsDir);
+
+            // Генерируем уникальное имя файла и сохраняем его
+            var fileName = $"user_{userId}_{Guid.NewGuid():N}{extension}";
+            var filePath = Path.Combine(avatarsDir, fileName);
+
+            // Сохраняем файл на сервере
+            using (var stream = new FileStream(filePath, FileMode.Create))
+            {
+                await file.CopyToAsync(stream);
+            }
+
+            // Обновляем URL аватара пользователя в базе данных
+            user.AvatarUrl = $"/avatars/{fileName}";
+            await _db.SaveChangesAsync();
+
+            return Ok(new { avatarUrl = user.AvatarUrl });
+        }
+
+        [HttpPut("username")]
+        // Смена имени пользователя (никнейма)
+        public async Task<IActionResult> UpdateUsername([FromBody] UpdateUsernameRequest request)
+        {
+            // Получаем идентификатор текущего пользователя из JWT-токена
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out int userId))
+                return Unauthorized();
+
+            // Проверяем, что новое имя пользователя не пустое и имеет минимум 2 символа
+            if (string.IsNullOrWhiteSpace(request.Username) || request.Username.Trim().Length < 2)
+                return BadRequest(new { message = "Имя должно содержать минимум 2 символа." });
+
+            // Находим пользователя в базе данных и обновляем его имя
+            var user = await _db.Users.FindAsync(userId);
+            if (user == null)
+                return NotFound();
+
+            // Обновляем имя пользователя и сохраняем изменения в базе данных
+            user.Username = request.Username.Trim();
+            await _db.SaveChangesAsync();
+
+            return Ok(new { username = user.Username });
+        }
+    }
+
+    // DTO для запроса на смену имени пользователя
+    public class UpdateUsernameRequest
+    {
+        public string Username { get; set; } = string.Empty;
     }
 }

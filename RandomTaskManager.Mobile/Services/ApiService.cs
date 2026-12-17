@@ -10,10 +10,9 @@ namespace RandomTaskManager.Mobile.Services
         private readonly HttpClient _httpClient;
         private readonly JsonSerializerOptions _jsonOptions;
 
-        // Адрес твоего локального бэкенда:
-        // Для Windows-приложения используется localhost:7288
-        // Для Android-эмулятора - 10.0.2.2
+        // Адрес твоего локального бэкенда
         private readonly string _baseUrl = DeviceInfo.Platform == DevicePlatform.Android ? "https://10.0.2.2:7288" : "https://localhost:7288";
+        public string BaseUrl => _baseUrl; // Публичное свойство для доступа к базовому URL
 
         private string? _jwtToken;
 
@@ -198,6 +197,37 @@ namespace RandomTaskManager.Mobile.Services
             return new();
         }
 
+        // Загрузка аватара профиля
+        public async Task<(string? AvatarUrl, string ErrorMessage)> UploadAvatarAsync(Stream fileStream, string fileName)
+        {
+            try
+            {
+                // Создаём multipart/form-data контент для отправки файла
+                using var content = new MultipartFormDataContent();
+                var streamContent = new StreamContent(fileStream);
+                content.Add(streamContent, "file", fileName);
+
+                // Отправляем POST-запрос на загрузку аватара
+                var response = await _httpClient.PostAsync("/api/Profile/avatar", content);
+                if (response.IsSuccessStatusCode)
+                {
+                    var json = await response.Content.ReadAsStringAsync();
+                    using var doc = JsonDocument.Parse(json);
+                    if (doc.RootElement.TryGetProperty("avatarUrl", out var urlProp))
+                    {
+                        return (urlProp.GetString(), string.Empty);
+                    }
+                    return (null, "Сервер не вернул ссылку на аватар.");
+                }
+
+                return (null, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (null, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
         // Получение профиля пользователя
         public async Task<ProfileResponse?> GetProfileAsync()
         {
@@ -214,6 +244,36 @@ namespace RandomTaskManager.Mobile.Services
                 // Возвращаем null при ошибке
             }
             return null;
+        }
+
+        // Скачивание байтов аватара
+        public async Task<byte[]?> GetAvatarBytesAsync(string avatarUrl)
+        {
+            try
+            {
+                return await _httpClient.GetByteArrayAsync(avatarUrl);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        // Обновление имени пользователя
+        public async Task<(bool Success, string ErrorMessage)> UpdateUsernameAsync(string newUsername)
+        {
+            try
+            {
+                var response = await _httpClient.PutAsJsonAsync("/api/Profile/username", new { Username = newUsername });
+                if (response.IsSuccessStatusCode)
+                    return (true, string.Empty);
+
+                return (false, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (false, $"Ошибка сети: {ex.Message}");
+            }
         }
 
         // Чтение сообщения об ошибке из ответа сервера

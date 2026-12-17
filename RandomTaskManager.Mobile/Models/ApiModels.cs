@@ -60,7 +60,13 @@ namespace RandomTaskManager.Mobile.Models
     {
         public string Username { get; set; } = string.Empty;
         public string Email { get; set; } = string.Empty;
+        public string? AvatarUrl { get; set; }
         public int CompletedTasksCount { get; set; }
+        public int DayCompletedCount { get; set; }
+        public int WeekCompletedCount { get; set; }
+        public int MonthCompletedCount { get; set; }
+        public int TotalMinutesSpent { get; set; }
+        public string? FavoriteCategory { get; set; }
         public List<AchievementItem> Achievements { get; set; } = new();
     }
 

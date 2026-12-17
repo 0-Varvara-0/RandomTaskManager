@@ -82,24 +82,38 @@ namespace RandomTaskManager.Services.Implementations
             return newlyUnlockedTitles;
         }
 
-        // Метод для получения профиля пользователя с его достижениями
+        // Метод для получения профиля пользователя с его достижениями и статистикой
         public async Task<UserProfileDto> GetUserProfileAsync(int userId)
         {
             var user = await _context.Users.Include(u => u.Achievements).AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId) ?? throw new InvalidOperationException("Пользователь не найден.");
 
-            int completedCount = await _context.Tasks.CountAsync(t => t.UserId == userId && t.Status == TaskStatus.Completed);
+            // Получаем все выполненные задачи пользователя для подсчёта статистики
+            var completedTasks = await _context.Tasks.Include(t => t.Category).Where(t => t.UserId == userId && t.Status == TaskStatus.Completed).AsNoTracking().ToListAsync();
+
+            int completedCount = completedTasks.Count;
+            int dayCount = completedTasks.Count(t => t.Period == Period.Day);
+            int weekCount = completedTasks.Count(t => t.Period == Period.Week);
+            int monthCount = completedTasks.Count(t => t.Period == Period.Month);
+            int totalMinutes = completedTasks.Sum(t => t.DurationMinutes);
+            string? favoriteCategory = completedTasks.Where(t => t.Category != null).GroupBy(t => t.Category.Name).OrderByDescending(g => g.Count()).Select(g => g.Key).FirstOrDefault();
 
             var allAchievements = await _context.Achievements.AsNoTracking().ToListAsync();
 
             var unlockedIds = user.Achievements.Select(a => a.Id).ToHashSet();
 
-            // Возвращаем DTO профиля пользователя с информацией о достижениях
+            // Возвращаем DTO профиля пользователя с информацией о достижениях и статистикой
             return new UserProfileDto
             {
                 UserId = user.Id,
                 Username = user.Username,
                 Email = user.Email,
+                AvatarUrl = user.AvatarUrl,
                 CompletedTasksCount = completedCount,
+                DayCompletedCount = dayCount,
+                WeekCompletedCount = weekCount,
+                MonthCompletedCount = monthCount,
+                TotalMinutesSpent = totalMinutes,
+                FavoriteCategory = favoriteCategory,
                 Achievements = allAchievements.Select(a => new AchievementDto
                 {
                     Id = a.Id,
