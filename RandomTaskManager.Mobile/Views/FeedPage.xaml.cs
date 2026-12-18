@@ -177,6 +177,22 @@ public partial class FeedPage : ContentPage
             TextColor = Colors.Gray
         });
 
+        // Нажатие на аватар или имя автора поста открывает его профиль
+        var authorTap = new TapGestureRecognizer();
+        authorTap.Tapped += async (s, e) =>
+        {
+            if (post.IsMyPost)
+            {
+                await Shell.Current.GoToAsync("//MainTabs/ProfilePage");
+            }
+            else
+            {
+                await Navigation.PushAsync(new UserProfilePage(_apiService, post.AuthorId));
+            }
+        };
+        avatarBorder.GestureRecognizers.Add(authorTap); // Добавляем распознавание нажатия на аватар
+        authorInfo.GestureRecognizers.Add(authorTap);
+
         headerGrid.Add(avatarBorder, 0, 0);
         headerGrid.Add(authorInfo, 1, 0);
 

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RandomTaskManager.Mobile.Views.ChatPage"
+             Title="Чат">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Профиль"
+                     Order="Primary"
+                     Priority="0"
+                     Clicked="OnOpenProfileClicked" />
+    </ContentPage.ToolbarItems>
+
+    <Grid RowDefinitions="*,Auto" Padding="12" RowSpacing="10">
+
+        <!-- История сообщений -->
+        <ScrollView x:Name="MessagesScrollView" Grid.Row="0">
+            <VerticalStackLayout x:Name="MessagesContainer"
+                                 Spacing="8"
+                                 Padding="0,4,0,12">
+                <Label x:Name="EmptyChatLabel"
+                       Text="Начните диалог — отправьте первое сообщение!"
+                       FontSize="14"
+                       TextColor="Gray"
+                       HorizontalOptions="Center"
+                       Margin="0,30,0,0" />
+            </VerticalStackLayout>
+        </ScrollView>
+
+        <!-- Поле ввода сообщения -->
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <Border Grid.Column="0"
+                    StrokeShape="RoundRectangle 20"
+                    Stroke="LightGray"
+                    StrokeThickness="1"
+                    Padding="12,2">
+                <Entry x:Name="MessageEntry"
+                       Placeholder="Напишите сообщение..."
+                       ReturnType="Send"
+                       Completed="OnSendClicked" />
+            </Border>
+
+            <Button x:Name="SendButton"
+                    Grid.Column="1"
+                    Text="➤"
+                    BackgroundColor="#512BD4"
+                    TextColor="White"
+                    FontSize="18"
+                    CornerRadius="22"
+                    WidthRequest="46"
+                    HeightRequest="46"
+                    Clicked="OnSendClicked" />
+        </Grid>
+
+    </Grid>
+</ContentPage>

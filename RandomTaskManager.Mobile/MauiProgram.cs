@@ -23,6 +23,7 @@ namespace RandomTaskManager.Mobile
             builder.Services.AddTransient<RandomTaskManager.Mobile.Views.LoginPage>();
             builder.Services.AddTransient<RandomTaskManager.Mobile.Views.TasksPage>();
             builder.Services.AddTransient<RandomTaskManager.Mobile.Views.FeedPage>();
+            builder.Services.AddTransient<RandomTaskManager.Mobile.Views.ChatsPage>();
             builder.Services.AddTransient<RandomTaskManager.Mobile.Views.ProfilePage>();
 
             return builder.Build();

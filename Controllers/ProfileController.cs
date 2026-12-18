@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using RandomTaskManager.Data;
+using RandomTaskManager.DTOs;
 using RandomTaskManager.Services.Interfaces;
 using System.Security.Claims;
 
@@ -104,6 +106,63 @@ namespace RandomTaskManager.Controllers
             await _db.SaveChangesAsync();
 
             return Ok(new { username = user.Username });
+        }
+
+        [HttpGet("search")]
+        // Поиск зарегистрированных пользователей по имени
+        public async Task<IActionResult> SearchUsers([FromQuery] string? query)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out int currentUserId))
+                return Unauthorized();
+
+            // Получаем пользователей, исключая текущего пользователя
+            var usersQuery = _db.Users.AsNoTracking().Where(u => u.Id != currentUserId);
+
+            if (!string.IsNullOrWhiteSpace(query))
+            {
+                // Используем ILike для поиска без учета регистра
+                var trimmed = query.Trim();
+                usersQuery = usersQuery.Where(u => EF.Functions.ILike(u.Username, $"%{trimmed}%"));
+            }
+
+            // Ограничиваем количество результатов поиска до 50 пользователей
+            var users = await usersQuery.OrderBy(u => u.Username).Take(50).Select(u => new UserSearchItemDto
+                {
+                    Id = u.Id,
+                    Username = u.Username,
+                    AvatarUrl = u.AvatarUrl,
+                    CompletedTasksCount = _db.Tasks.Count(t =>
+                        t.UserId == u.Id &&
+                        t.Status == RandomTaskManager.Models.Enums.TaskStatus.Completed)
+                })
+                .ToListAsync();
+
+            return Ok(users);
+        }
+
+        [HttpGet("{userId:int}")]
+        // Просмотр профиля другого пользователя (email скрывается)
+        public async Task<IActionResult> GetUserProfileById(int userId)
+        {
+            var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (!int.TryParse(userIdClaim, out int currentUserId))
+                return Unauthorized();
+
+            try
+            {
+                // Получаем профиль пользователя по его идентификатор
+                var profile = await _achievementService.GetUserProfileAsync(userId);
+                if (userId != currentUserId)
+                {
+                    profile.Email = string.Empty;
+                }
+                return Ok(profile);
+            }
+            catch (InvalidOperationException)
+            {
+                return NotFound(new { message = "Пользователь не найден." });
+            }
         }
     }
 

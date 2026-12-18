@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RandomTaskManager.Mobile.Views.UserProfilePage"
+             Title="Профиль пользователя">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <ActivityIndicator x:Name="LoadingIndicator"
+                               IsRunning="False"
+                               IsVisible="False"
+                               HorizontalOptions="Center" />
+
+            <!-- Карточка пользователя -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="#512BD4"
+                    StrokeThickness="1"
+                    Padding="16">
+                <VerticalStackLayout Spacing="14">
+                    <HorizontalStackLayout Spacing="14" VerticalOptions="Center">
+                        <Border StrokeShape="RoundRectangle 35"
+                                Stroke="#512BD4"
+                                StrokeThickness="2"
+                                WidthRequest="70"
+                                HeightRequest="70">
+                            <Image x:Name="AvatarImage"
+                                   Aspect="AspectFill"
+                                   BackgroundColor="#E8E8E8" />
+                        </Border>
+
+                        <VerticalStackLayout VerticalOptions="Center" Spacing="4">
+                            <Label x:Name="UsernameLabel"
+                                   Text="Загрузка..."
+                                   FontSize="20"
+                                   FontAttributes="Bold" />
+                            <Label x:Name="CompletedCountLabel"
+                                   Text="Выполнено задач: 0"
+                                   FontSize="14"
+                                   TextColor="Gray" />
+                        </VerticalStackLayout>
+                    </HorizontalStackLayout>
+
+                    <Button x:Name="MessageButton"
+                            Text="💬 Написать сообщение"
+                            BackgroundColor="#512BD4"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            HeightRequest="44"
+                            Clicked="OnMessageClicked" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Статистика -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="LightGray"
+                    StrokeThickness="1"
+                    Padding="16">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="Статистика"
+                           FontSize="17"
+                           FontAttributes="Bold" />
+                    <Label x:Name="PeriodStatsLabel"
+                           Text="День: 0 • Неделя: 0 • Месяц: 0"
+                           FontSize="14" />
+                    <Label x:Name="TimeSpentLabel"
+                           Text="Потрачено времени: 0 мин."
+                           FontSize="14" />
+                    <Label x:Name="FavoriteCategoryLabel"
+                           Text="Любимая категория: —"
+                           FontSize="14" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Достижения -->
+            <Label Text="Достижения"
+                   FontSize="18"
+                   FontAttributes="Bold" />
+
+            <VerticalStackLayout x:Name="AchievementsContainer" Spacing="10" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

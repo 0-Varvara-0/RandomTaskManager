@@ -22,6 +22,10 @@
             Route="FeedPage"
             ContentTemplate="{DataTemplate views:FeedPage}" />
         <ShellContent
+            Title="Чаты"
+            Route="ChatsPage"
+            ContentTemplate="{DataTemplate views:ChatsPage}" />
+        <ShellContent
             Title="Профиль"
             Route="ProfilePage"
             ContentTemplate="{DataTemplate views:ProfilePage}" />

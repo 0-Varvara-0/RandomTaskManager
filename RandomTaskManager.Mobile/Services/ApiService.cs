@@ -413,6 +413,107 @@ namespace RandomTaskManager.Mobile.Services
             }
         }
 
+        // Поиск пользователей по имени
+        public async Task<List<UserSearchItem>> SearchUsersAsync(string query)
+        {
+            try
+            {
+                // Кодируем строку запроса, чтобы избежать проблем с символами в URL
+                var encoded = Uri.EscapeDataString(query ?? string.Empty);
+                var response = await _httpClient.GetAsync($"/api/Profile/search?query={encoded}");
+                if (response.IsSuccessStatusCode)
+                {
+                    // Читаем ответ сервера, который содержит список пользователей, соответствующих поисковому запросу
+                    return await response.Content.ReadFromJsonAsync<List<UserSearchItem>>(_jsonOptions) ?? new();
+                }
+            }
+            catch
+            {
+                // Возвращаем пустой список при ошибке
+            }
+            return new();
+        }
+
+        // Получение публичного профиля пользователя по ID
+        public async Task<PublicUserProfileResponse?> GetUserProfileByIdAsync(int userId)
+        {
+            try
+            {
+                // Получаем профиль пользователя по его идентификатору
+                var response = await _httpClient.GetAsync($"/api/Profile/{userId}");
+                if (response.IsSuccessStatusCode)
+                {
+                    return await response.Content.ReadFromJsonAsync<PublicUserProfileResponse>(_jsonOptions);
+                }
+            }
+            catch
+            {
+                // Возвращаем null при ошибке
+            }
+            return null;
+        }
+
+        // Получение списка диалогов текущего пользователя
+        public async Task<(List<ChatPreviewResponse>? Chats, string ErrorMessage)> GetChatsAsync()
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync("/api/Chat");
+                if (response.IsSuccessStatusCode)
+                {
+                    // Читаем ответ сервера, который содержит список диалогов текущего пользователя
+                    var chats = await response.Content.ReadFromJsonAsync<List<ChatPreviewResponse>>(_jsonOptions) ?? new();
+                    return (chats, string.Empty);
+                }
+
+                return (null, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (null, $"Ошибка загрузки чатов: {ex.Message}");
+            }
+        }
+
+        // Получение истории сообщений с пользователем
+        public async Task<List<ChatMessageResponse>> GetMessagesAsync(int otherUserId)
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync($"/api/Chat/{otherUserId}");
+                if (response.IsSuccessStatusCode)
+                {
+                    // Читаем ответ сервера, который содержит историю сообщений с указанным пользователем
+                    return await response.Content.ReadFromJsonAsync<List<ChatMessageResponse>>(_jsonOptions) ?? new();
+                }
+            }
+            catch
+            {
+                // Возвращаем пустой список при ошибке
+            }
+            return new();
+        }
+
+        // Отправка сообщения пользователю
+        public async Task<(ChatMessageResponse? Message, string ErrorMessage)> SendMessageAsync(int otherUserId, string text)
+        {
+            try
+            {
+                // Отправляем POST-запрос на отправку сообщения указанному пользователю
+                var response = await _httpClient.PostAsJsonAsync($"/api/Chat/{otherUserId}", new { Text = text });
+                if (response.IsSuccessStatusCode)
+                {
+                    // Читаем ответ сервера, который содержит данные отправленного сообщения
+                    var msg = await response.Content.ReadFromJsonAsync<ChatMessageResponse>(_jsonOptions);
+                    return (msg, string.Empty);
+                }
+                return (null, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (null, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
         // Чтение сообщения об ошибке из ответа сервера
         private async Task<string> ReadErrorMessageAsync(HttpResponseMessage response)
         {

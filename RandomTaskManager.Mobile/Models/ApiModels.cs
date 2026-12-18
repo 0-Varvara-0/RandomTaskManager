@@ -111,4 +111,60 @@ namespace RandomTaskManager.Mobile.Models
         public bool IsLiked { get; set; }
         public int LikesCount { get; set; }
     }
+
+    // Элемент результата поиска пользователей
+    public class UserSearchItem
+    {
+        public int Id { get; set; }
+        public string Username { get; set; } = string.Empty;
+        public string? AvatarUrl { get; set; }
+        public int CompletedTasksCount { get; set; }
+    }
+
+    // Публичный профиль другого пользователя
+    public class PublicUserProfileResponse
+    {
+        public int UserId { get; set; }
+        public string Username { get; set; } = string.Empty;
+        public string? AvatarUrl { get; set; }
+        public int CompletedTasksCount { get; set; }
+        public int DayCompletedCount { get; set; }
+        public int WeekCompletedCount { get; set; }
+        public int MonthCompletedCount { get; set; }
+        public int TotalMinutesSpent { get; set; }
+        public string? FavoriteCategory { get; set; }
+        public List<PublicAchievementItem> Achievements { get; set; } = new();
+    }
+
+    // Достижение в публичном профиле
+    public class PublicAchievementItem
+    {
+        public string Title { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string Icon { get; set; } = string.Empty;
+        public bool IsUnlocked { get; set; }
+    }
+
+    // Строка в списке диалогов
+    public class ChatPreviewResponse
+    {
+        public int OtherUserId { get; set; }
+        public string OtherUsername { get; set; } = string.Empty;
+        public string? OtherAvatarUrl { get; set; }
+        public string LastMessageText { get; set; } = string.Empty;
+        public DateTime LastMessageAt { get; set; }
+        public int UnreadCount { get; set; }
+    }
+
+    // Одно сообщение в чате
+    public class ChatMessageResponse
+    {
+        public int Id { get; set; }
+        public int SenderId { get; set; }
+        public int ReceiverId { get; set; }
+        public string Text { get; set; } = string.Empty;
+        public DateTime SentAt { get; set; }
+        public bool IsMine { get; set; }
+        public bool IsRead { get; set; }
+    }
 }

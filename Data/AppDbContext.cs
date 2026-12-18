@@ -18,6 +18,7 @@ namespace RandomTaskManager.Data
         public DbSet<Post> Posts => Set<Post>();
         public DbSet<PostComment> PostComments => Set<PostComment>();
         public DbSet<PostLike> PostLikes => Set<PostLike>();
+        public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -49,18 +50,21 @@ namespace RandomTaskManager.Data
                 .HasForeignKey(l => l.PostId)
                 .OnDelete(DeleteBehavior.Cascade);
 
-            // Тестовый пользователь
-            modelBuilder.Entity<User>().HasData(
-                new User
-                {
-                    Id = 1,
-                    Username = "TestUser",
-                    Email = "student@nsu.ru",
-                    PasswordHash = "test_hash_123",
-                    Role = Role.User,
-                    CreatedAt = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc)
-                }
-            );
+            // Настройка связей для личных сообщений
+            modelBuilder.Entity<ChatMessage>()
+                .HasOne(m => m.Sender)
+                .WithMany()
+                .HasForeignKey(m => m.SenderId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ChatMessage>()
+                .HasOne(m => m.Receiver)
+                .WithMany()
+                .HasForeignKey(m => m.ReceiverId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ChatMessage>()
+                .HasIndex(m => new { m.SenderId, m.ReceiverId, m.SentAt });
         }
     }
 }
