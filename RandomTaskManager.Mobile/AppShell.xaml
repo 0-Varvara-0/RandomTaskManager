@@ -18,6 +18,10 @@
             Route="TasksPage"
             ContentTemplate="{DataTemplate views:TasksPage}" />
         <ShellContent
+            Title="Лента"
+            Route="FeedPage"
+            ContentTemplate="{DataTemplate views:FeedPage}" />
+        <ShellContent
             Title="Профиль"
             Route="ProfilePage"
             ContentTemplate="{DataTemplate views:ProfilePage}" />

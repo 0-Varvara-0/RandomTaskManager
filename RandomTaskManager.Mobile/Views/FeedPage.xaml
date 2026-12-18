@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="RandomTaskManager.Mobile.Views.FeedPage"
+             Title="Лента">
+
+    <ContentPage.ToolbarItems>
+        <ToolbarItem Text="Обновить"
+                     Order="Primary"
+                     Priority="0"
+                     Clicked="OnRefreshClicked" />
+    </ContentPage.ToolbarItems>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="20" Spacing="16">
+
+            <!-- Блок создания нового поста -->
+            <Border StrokeShape="RoundRectangle 12"
+                    Stroke="#512BD4"
+                    StrokeThickness="1"
+                    Padding="16">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Поделиться достижением"
+                           FontSize="17"
+                           FontAttributes="Bold" />
+
+                    <Editor x:Name="PostDescriptionEditor"
+                            Placeholder="Расскажите о своём прогрессе или выполненной задаче..."
+                            AutoSize="TextChanges"
+                            MinimumHeightRequest="70" />
+
+                    <!-- Предпросмотр выбранного фото -->
+                    <Image x:Name="SelectedPhotoPreview"
+                           IsVisible="False"
+                           HeightRequest="180"
+                           Aspect="AspectFill" />
+
+                    <HorizontalStackLayout Spacing="10">
+                        <Button Text="Выбрать фото"
+                                BackgroundColor="#EFE9FF"
+                                TextColor="#512BD4"
+                                FontAttributes="Bold"
+                                Clicked="OnPickPhotoClicked" />
+
+                        <Button x:Name="RemovePhotoButton"
+                                Text="Убрать фото"
+                                IsVisible="False"
+                                BackgroundColor="#FFEBEE"
+                                TextColor="#D32F2F"
+                                Clicked="OnRemovePhotoClicked" />
+                    </HorizontalStackLayout>
+
+                    <Button x:Name="PublishButton"
+                            Text="Опубликовать"
+                            BackgroundColor="#512BD4"
+                            TextColor="White"
+                            FontAttributes="Bold"
+                            HeightRequest="44"
+                            Clicked="OnPublishClicked" />
+
+                    <ActivityIndicator x:Name="LoadingIndicator"
+                                       IsRunning="False"
+                                       IsVisible="False"
+                                       HorizontalOptions="Center" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Список постов -->
+            <Label Text="Публикации пользователей"
+                   FontSize="18"
+                   FontAttributes="Bold"
+                   Margin="0,4,0,0" />
+
+            <Label x:Name="EmptyFeedLabel"
+                   Text="В ленте пока пусто. Станьте первым, кто поделится результатом!"
+                   FontSize="14"
+                   TextColor="Gray"
+                   IsVisible="True" />
+
+            <VerticalStackLayout x:Name="FeedContainer" Spacing="14" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

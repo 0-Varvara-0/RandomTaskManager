@@ -276,6 +276,143 @@ namespace RandomTaskManager.Mobile.Services
             }
         }
 
+        // Скачивание байтов любого изображения с сервера (аватары и фото постов)
+        public async Task<byte[]?> GetImageBytesAsync(string imageUrl)
+        {
+            try
+            {
+                return await _httpClient.GetByteArrayAsync(imageUrl);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        // Получение всех постов ленты
+        public async Task<List<PostResponse>> GetFeedAsync()
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync("/api/Feed");
+                if (response.IsSuccessStatusCode)
+                {
+                    return await response.Content.ReadFromJsonAsync<List<PostResponse>>(_jsonOptions) ?? new();
+                }
+            }
+            catch
+            {
+                // Возвращаем пустой список при ошибке сети
+            }
+            return new();
+        }
+
+        // Публикация нового поста (с описанием и/или фото)
+        public async Task<(PostResponse? Post, string ErrorMessage)> CreatePostAsync(string description, byte[]? imageBytes, string? fileName)
+        {
+            try
+            {
+                // Создаём multipart/form-data контент для отправки описания и файла
+                using var content = new MultipartFormDataContent();
+                content.Add(new StringContent(description ?? string.Empty), "description");
+
+                // Если есть фото, добавляем его в контент
+                if (imageBytes != null && imageBytes.Length > 0 && !string.IsNullOrEmpty(fileName))
+                {
+                    var fileContent = new ByteArrayContent(imageBytes);
+                    content.Add(fileContent, "file", fileName);
+                }
+
+                // Отправляем POST-запрос на создание поста
+                var response = await _httpClient.PostAsync("/api/Feed", content);
+                if (response.IsSuccessStatusCode)
+                {
+                    var post = await response.Content.ReadFromJsonAsync<PostResponse>(_jsonOptions);
+                    return (post, string.Empty);
+                }
+
+                return (null, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (null, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
+        // Удаление поста
+        public async Task<(bool Success, string ErrorMessage)> DeletePostAsync(int postId)
+        {
+            try
+            {
+                // Отправляем DELETE-запрос на удаление поста
+                var response = await _httpClient.DeleteAsync($"/api/Feed/{postId}");
+                if (response.IsSuccessStatusCode) return (true, string.Empty);
+                return (false, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (false, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
+        // Переключение лайка на посте
+        public async Task<(LikeToggleResponse? Result, string ErrorMessage)> ToggleLikeAsync(int postId)
+        {
+            try
+            {
+                // Отправляем POST-запрос на переключение лайка
+                var response = await _httpClient.PostAsync($"/api/Feed/{postId}/like", null);
+                if (response.IsSuccessStatusCode)
+                {
+                    // Читаем ответ сервера, который содержит обновлённое количество лайков и статус лайка
+                    var result = await response.Content.ReadFromJsonAsync<LikeToggleResponse>(_jsonOptions);
+                    return (result, string.Empty);
+                }
+                return (null, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (null, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
+        // Добавление комментария к посту
+        public async Task<(PostCommentResponse? Comment, string ErrorMessage)> AddCommentAsync(int postId, string text)
+        {
+            try
+            {
+                // Отправляем POST-запрос на добавление комментария к посту
+                var response = await _httpClient.PostAsJsonAsync($"/api/Feed/{postId}/comments", new { Text = text });
+                if (response.IsSuccessStatusCode)
+                {
+                    // Читаем ответ сервера, который содержит данные нового комментария
+                    var comment = await response.Content.ReadFromJsonAsync<PostCommentResponse>(_jsonOptions);
+                    return (comment, string.Empty);
+                }
+                return (null, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (null, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
+        // Удаление комментария
+        public async Task<(bool Success, string ErrorMessage)> DeleteCommentAsync(int commentId)
+        {
+            try
+            {
+                // Отправляем DELETE-запрос на удаление комментария
+                var response = await _httpClient.DeleteAsync($"/api/Feed/comments/{commentId}");
+                if (response.IsSuccessStatusCode) return (true, string.Empty);
+                return (false, await ReadErrorMessageAsync(response));
+            }
+            catch (Exception ex)
+            {
+                return (false, $"Ошибка сети: {ex.Message}");
+            }
+        }
+
         // Чтение сообщения об ошибке из ответа сервера
         private async Task<string> ReadErrorMessageAsync(HttpResponseMessage response)
         {

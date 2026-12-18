@@ -77,4 +77,38 @@ namespace RandomTaskManager.Mobile.Models
         public string Description { get; set; } = string.Empty;
         public bool IsUnlocked { get; set; }
     }
+
+    // Пост в ленте
+    public class PostResponse
+    {
+        public int Id { get; set; }
+        public int AuthorId { get; set; }
+        public string AuthorUsername { get; set; } = string.Empty;
+        public string? AuthorAvatarUrl { get; set; }
+        public string Description { get; set; } = string.Empty;
+        public string? ImageUrl { get; set; }
+        public DateTime CreatedAt { get; set; }
+        public int LikesCount { get; set; }
+        public bool IsLikedByMe { get; set; }
+        public bool IsMyPost { get; set; }
+        public List<PostCommentResponse> Comments { get; set; } = new();
+    }
+
+    // Комментарий к посту
+    public class PostCommentResponse
+    {
+        public int Id { get; set; }
+        public string AuthorUsername { get; set; } = string.Empty;
+        public string? AuthorAvatarUrl { get; set; }
+        public string Text { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+        public bool CanDelete { get; set; }
+    }
+
+    // Ответ на переключение лайка
+    public class LikeToggleResponse
+    {
+        public bool IsLiked { get; set; }
+        public int LikesCount { get; set; }
+    }
 }
